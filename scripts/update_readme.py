@@ -34,13 +34,15 @@ def build_section(m: dict, figures: set[str]) -> str:
         f"- WAPE au niveau produit × magasin : {pct(lgb.get('test_wape'))} (baseline : {pct(ref.get('test_wape'))}).",
     ]
     if "stock_value_reduction_at_fill_95" in inv:
+        at98 = inv.get("stock_value_reduction_at_fill_98")
         lines.append(
             f"- **Stocks** : pour servir 95 % de la demande, il faut **{pct(inv['stock_value_reduction_at_fill_95'])} "
-            f"de stock en moins** qu'avec la baseline ({pct(inv.get('stock_value_reduction_at_fill_98'))} à 98 %).")
+            f"de stock en moins** qu'avec la baseline `{ref_inv}`"
+            + (f" ({pct(at98)} à 98 %)." if at98 is not None else "."))
     k1, k2 = "lightgbm_stockout_rate_at_95", f"{ref_inv}_stockout_rate_at_95"
     if k1 in inv and k2 in inv:
         lines.append(f"- Avec un objectif de service de 95 %, ruptures sur {pct(inv[k1])} des semaines-produits "
-                     f"contre {pct(inv[k2])} avec la baseline.")
+                     f"contre {pct(inv[k2])} avec `{ref_inv}`.")
     if m.get("shap_by_group"):
         groups = sorted(m["shap_by_group"].items(), key=lambda kv: -kv[1])
         lines.append("- **SHAP** : " + ", ".join(f"{g} {pct(v)}" for g, v in groups[:3]) + " de l'effet total.")
@@ -73,7 +75,7 @@ def main(artifacts: Path = ROOT / "artifacts") -> None:
     metrics_path = artifacts / "metrics.json"
     if not metrics_path.exists():
         sys.exit(f"{metrics_path} introuvable : décompresse d'abord m5_artifacts.zip à la racine du projet.")
-    m = json.loads(metrics_path.read_text())
+    m = json.loads(metrics_path.read_text(encoding="utf-8"))
 
     fig_src, fig_dst = artifacts / "figures", ROOT / "reports" / "figures"
     figures = set()
@@ -84,12 +86,12 @@ def main(artifacts: Path = ROOT / "artifacts") -> None:
             figures.add(png.stem)
 
     readme = ROOT / "README.md"
-    text = readme.read_text()
+    text = readme.read_text(encoding="utf-8")
     if START not in text or END not in text:
         sys.exit("Marqueurs RESULTS absents du README.")
     before, rest = text.split(START, 1)
     _, after = rest.split(END, 1)
-    readme.write_text(before + START + "\n" + build_section(m, figures) + END + after)
+    readme.write_text(before + START + "\n" + build_section(m, figures) + END + after, encoding="utf-8")
     print(f"README mis à jour ({len(figures)} figures copiées dans reports/figures).")
 
 

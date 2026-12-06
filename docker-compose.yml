@@ -17,6 +17,7 @@ services:
 
   dashboard:
     image: m5-forecasting
+    pull_policy: never  # image construite localement par le service api
     depends_on:
       - api
     command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]

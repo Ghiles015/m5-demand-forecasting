@@ -18,15 +18,15 @@ pour servir la demande sans immobiliser trop de marchandise ?
 ### En bref
 
 - **WRMSSE sur le test : 0.582** pour LightGBM contre 0.752 pour la meilleure baseline (`seasonal_ma_4w`), soit **22.7% d'erreur en moins**.
-- WAPE au niveau produit × magasin : 73.7% (baseline : 76.5%).
-- **Stocks** : pour servir 95 % de la demande, il faut **10.5% de stock en moins** qu'avec la baseline (n/a à 98 %).
-- Avec un objectif de service de 95 %, ruptures sur 3.0% des semaines-produits contre 4.1% avec la baseline.
+- WAPE au niveau produit Ã— magasin : 73.7% (baseline : 76.5%).
+- **Stocks** : pour servir 95 % de la demande, il faut **10.5% de stock en moins** qu'avec la baseline `ma28_x_weekday`.
+- Avec un objectif de service de 95 %, ruptures sur 3.0% des semaines-produits contre 4.1% avec `ma28_x_weekday`.
 - **SHAP** : historique de ventes 70.0%, identifiants 15.1%, calendrier 8.3% de l'effet total.
 - **Drift** : aucune variable en alerte (PSI).
 
-### Comparaison des modèles
+### Comparaison des modÃ¨les
 
-| Modèle | WRMSSE valid | WRMSSE test | WAPE test | Biais test |
+| ModÃ¨le | WRMSSE valid | WRMSSE test | WAPE test | Biais test |
 |---|---|---|---|---|
 | **lightgbm** | 0.563 | 0.582 | 73.7% | -2.7% |
 | ma28_x_weekday | 0.680 | 0.751 | 72.8% | -3.9% |
@@ -36,27 +36,27 @@ pour servir la demande sans immobiliser trop de marchandise ?
 | croston_sba | 1.121 | 1.095 | 74.5% | -5.3% |
 | naive | 1.486 | 1.464 | 95.2% | +13.2% |
 
-Entraînement : 130 itérations, 4.2 min par modèle (moteur : lightgbm).
+EntraÃ®nement : 130 itÃ©rations, 4.2 min par modÃ¨le (moteur : lightgbm).
 
-**Prévision des ventes totales**
+**PrÃ©vision des ventes totales**
 
-![Prévision des ventes totales](reports/figures/11_forecast_total.png)
+![PrÃ©vision des ventes totales](reports/figures/11_forecast_total.png)
 
 **LightGBM vs baselines**
 
 ![LightGBM vs baselines](reports/figures/09_lightgbm_vs_baselines.png)
 
-**Stock nécessaire selon le taux de service**
+**Stock nÃ©cessaire selon le taux de service**
 
-![Stock nécessaire selon le taux de service](reports/figures/12_inventory_frontier.png)
+![Stock nÃ©cessaire selon le taux de service](reports/figures/12_inventory_frontier.png)
 
 **Importance SHAP**
 
 ![Importance SHAP](reports/figures/13_shap_importance.png)
 
-**Erreur par niveau de hiérarchie**
+**Erreur par niveau de hiÃ©rarchie**
 
-![Erreur par niveau de hiérarchie](reports/figures/10_wrmsse_by_level_lgbm.png)
+![Erreur par niveau de hiÃ©rarchie](reports/figures/10_wrmsse_by_level_lgbm.png)
 <!-- RESULTS:END -->
 
 ## Architecture
