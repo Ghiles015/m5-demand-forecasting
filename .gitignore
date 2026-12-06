@@ -1,0 +1,21 @@
+# Données (règlement Kaggle : pas de redistribution)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# MLflow / Prefect (étapes suivantes)
+mlruns/
+mlartifacts/
+
+# Divers
+.env
+.DS_Store
