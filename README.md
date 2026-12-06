@@ -1,76 +1,159 @@
 # M5 Demand Forecasting & Inventory Optimization
 
-Prévision de la demande journalière de 30 490 produits Walmart (dataset M5) et traduction
-des prévisions en niveaux de stock, avec un pipeline industrialisé de bout en bout.
+![tests](https://github.com/Ghiles015/m5-demand-forecasting/actions/workflows/tests.yml/badge.svg)
+![python](https://img.shields.io/badge/python-3.11-blue)
+![LightGBM](https://img.shields.io/badge/model-LightGBM-green)
 
-> 🚧 Projet en cours. Étape actuelle : **1/8, exploration des données**.
+Prévision de la demande journalière de **30 490 produits Walmart** (dataset M5) à 28 jours, et
+traduction des prévisions en **niveaux de stock**, avec un pipeline industrialisé de bout en bout :
+orchestration (Prefect), suivi des expériences (MLflow), API (FastAPI), dashboard (Streamlit),
+conteneurisation (Docker), tests et intégration continue.
 
-## Objectifs
+**Question métier** : combien de stock mettre en rayon pour chaque produit et chaque magasin,
+pour servir la demande sans immobiliser trop de marchandise ?
 
-1. Prévoir les ventes à 28 jours par produit × magasin.
-2. Comparer des baselines (naïf saisonnier) à un modèle LightGBM, avec un backtesting temporel.
-3. Convertir les prévisions en stock de sécurité et chiffrer les ruptures et le surstock évités.
-4. Expliquer les prévisions (SHAP) et industrialiser : Prefect, MLflow, FastAPI, Docker, Streamlit, suivi du drift.
+## Résultats
 
-## Données
+<!-- RESULTS:START -->
+*Section générée automatiquement par `scripts/update_readme.py` à partir des artefacts du notebook 03.*
+<!-- RESULTS:END -->
 
-[M5 Forecasting - Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data) :
-ventes journalières Walmart (2011–2016) sur 3 États, 10 magasins et 3 catégories, avec calendrier
-(événements, aides SNAP) et prix hebdomadaires.
+## Architecture
 
-Les données ne sont **pas** incluses dans ce dépôt (règlement Kaggle : usage non commercial, pas de
-redistribution). Pour les récupérer :
-
-```bash
-pip install kaggle
-kaggle competitions download -c m5-forecasting-accuracy -p data/raw
-unzip data/raw/m5-forecasting-accuracy.zip -d data/raw
+```mermaid
+flowchart LR
+    A[(CSV M5<br/>Kaggle)] --> B[Features<br/>lags ≥ 28 j, prix,<br/>calendrier, SNAP]
+    B --> C[LightGBM<br/>Tweedie]
+    C --> D[Backtesting<br/>WRMSSE vs baselines]
+    C --> E[Prévisions<br/>28 jours]
+    E --> F[Stock de sécurité<br/>& recommandations]
+    C --> G[SHAP]
+    B --> H[Drift PSI]
+    D & E & F & G & H --> I[(artefacts/)]
+    I --> J[API FastAPI]
+    I --> K[Dashboard Streamlit]
+    subgraph Orchestration
+      direction LR
+      P[Prefect flow] -.-> B
+      M[MLflow] -.-> D
+    end
 ```
 
-Pour tester le code sans les vraies données, un générateur produit un jeu factice au même format :
+## Démarche
+
+| Étape | Où | Ce qui est fait |
+|---|---|---|
+| 1. Exploration | [`01_exploration`](notebooks/01_exploration.ipynb) | hiérarchie, saisonnalités, intermittence (Syntetos-Boylan), SNAP, prix |
+| 2. Baselines | [`02_baselines`](notebooks/02_baselines.ipynb) | WRMSSE (métrique officielle, 12 niveaux), 6 baselines, backtesting sur 3 folds + test |
+| 3. Modèle | [`03_modelisation`](notebooks/03_modelisation.ipynb) §1–2 | LightGBM global, perte Tweedie, 33 features sans fuite |
+| 4. Stocks | §3 · [`inventory.py`](src/m5/inventory.py) | réapprovisionnement hebdomadaire simulé, stock nécessaire à taux de service égal |
+| 5. Explicabilité | §4 · [`explain.py`](src/m5/explain.py) | valeurs SHAP exactes (TreeSHAP), explication d'une prévision |
+| 6. Industrialisation | [`flows/`](flows/training_flow.py), [`api/`](api/main.py), [`Dockerfile`](Dockerfile) | Prefect, MLflow, FastAPI, Docker, CI GitHub Actions |
+| 7. Suivi | [`dashboard/`](dashboard/app.py) · [`monitoring.py`](src/m5/monitoring.py) | dashboard, drift (PSI), stabilité de l'erreur par semaine |
+
+## Ce que montre l'exploration
+
+| Constat | Chiffre | Conséquence pour la modélisation |
+|---|---|---|
+| Croissance de la demande | 26 300 → 41 800 unités/jour de 2011 à 2016 (+59 %) | features de niveau récent, pas de moyenne historique longue |
+| Poids de l'alimentaire | FOODS = 66 % des volumes | FOODS pèse le plus dans la métrique pondérée |
+| Saisonnalité hebdomadaire | samedi/dimanche +20 %, mardi–jeudi −12 % | jour de la semaine = feature clé |
+| **Demande intermittente** | 75 % des séries intermittentes, 12 % « lumpy » ; une série médiane vend 0 un jour sur 1,6 | perte Tweedie ; WAPE plutôt que MAPE |
+| Aides alimentaires SNAP | FOODS +10 % (CA), +16 % (TX), +30 % (WI) | SNAP propre à l'État du magasin |
+| Lancements de produits | 64 % des séries démarrent après 2011 | zéros avant le premier prix retirés |
+| Prix | 73 % des séries ont au moins un changement de prix | prix relatif, détection de promotions |
+
+## Choix techniques
+
+- **Pas de split aléatoire.** Backtesting temporel : 3 fenêtres de validation de 28 jours, puis une fenêtre de
+  test jamais utilisée pour régler quoi que ce soit. L'arrêt précoce se fait sur les 28 jours précédant la coupure.
+- **Pas de fuite d'information.** Toutes les features de demande sont décalées d'au moins 28 jours (l'horizon) :
+  un seul modèle prévoit les 28 jours, sans récursion. Un test unitaire le vérifie
+  (`test_features_have_no_leakage`).
+- **Un modèle global** pour toutes les séries : les produits peu vendus profitent des motifs appris sur les autres.
+- **Perte Tweedie** : adaptée aux ventes à forte proportion de zéros.
+- **Métrique officielle (WRMSSE)** réimplémentée sur les 12 niveaux de la hiérarchie, pondérée par le chiffre d'affaires.
+- **Stocks** : incertitude σ² = k × prévision, k calibré par magasin × département sur la validation ;
+  comparaison des modèles à taux de service égal plutôt qu'à erreur égale.
+- **Biais de Croston** : la correction SBA (×0,95) crée un biais de −4 % négligeable par produit mais coûteux
+  une fois agrégé, ce qui explique son mauvais score WRMSSE.
+
+## Reproduire
+
+Les données ne sont **pas** incluses (règlement Kaggle : usage non commercial, pas de redistribution).
+
+**Sur Kaggle (recommandé pour l'entraînement complet)** : importer les notebooks depuis GitHub dans un notebook de la
+compétition, activer Internet, *Run All*. Le notebook 03 produit `m5_artifacts.zip`.
+
+**En local**
 
 ```bash
-python scripts/make_fake_data.py --out data/raw
+python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+pytest                                                  # 21 tests sur données factices
+
+# Données M5 dans data/raw (kaggle competitions download -c m5-forecasting-accuracy)
+python flows/training_flow.py --stores CA_1 --fast      # un magasin, ~quelques minutes
+python flows/training_flow.py                           # complet (≥ 16 Go de RAM)
+
+# ou démo sans les vraies données
+python scripts/make_fake_data.py --out data/fake && python flows/training_flow.py --data-dir data/fake --fast
+
+mlflow ui                                               # suivi des expériences : http://localhost:5000
+```
+
+**Servir les prévisions** (le dossier `artifacts/` doit exister)
+
+```bash
+docker compose up --build
+# API       : http://localhost:8000/docs
+# Dashboard : http://localhost:8501
+```
+
+Exemples d'appels :
+
+```bash
+curl http://localhost:8000/forecast/FOODS_3_090/CA_1
+curl "http://localhost:8000/stock/FOODS_3_090/CA_1?service_level=0.95&on_hand=10"
 ```
 
 ## Structure
 
 ```
-├── data/
-│   ├── raw/            # CSV M5 (non versionnés)
-│   └── processed/      # données transformées (non versionnées)
-├── notebooks/
-│   └── 01_exploration.ipynb
-├── reports/figures/    # graphiques générés
+├── api/main.py              # API FastAPI
+├── dashboard/app.py         # dashboard Streamlit
+├── flows/training_flow.py   # flow Prefect + MLflow
+├── notebooks/               # 01 exploration · 02 baselines · 03 modélisation
 ├── scripts/
-│   ├── make_fake_data.py
-│   └── build_notebook_01.py
+│   ├── build_notebooks.py   # source des notebooks
+│   ├── make_fake_data.py    # données factices au format M5 (tests, démo)
+│   └── update_readme.py     # génère la section Résultats
 ├── src/m5/
-│   ├── config.py       # chemins (local et Kaggle)
-│   ├── data.py         # chargement mémoire-efficace, format long
-│   └── eda.py          # analyses (profil de demande Syntetos-Boylan…)
-└── tests/
+│   ├── data.py              # chargement mémoire-efficace
+│   ├── features.py          # features matricielles sans fuite
+│   ├── model.py             # LightGBM Tweedie (+ secours scikit-learn)
+│   ├── pipeline.py          # backtest, modèle final, export des artefacts
+│   ├── metrics.py           # WRMSSE, WAPE, biais
+│   ├── baselines.py         # naïf, saisonnier, moyennes mobiles, Croston SBA
+│   ├── backtest.py          # folds temporels
+│   ├── inventory.py         # stock de sécurité, simulation
+│   ├── explain.py           # SHAP
+│   ├── monitoring.py        # drift (PSI)
+│   ├── analysis.py          # stocks + SHAP + drift en une passe
+│   └── service.py           # logique de l'API et du dashboard
+├── tests/                   # 21 tests (pytest)
+├── Dockerfile · docker-compose.yml
+└── .github/workflows/tests.yml
 ```
 
-## Installation
+## Limites et pistes
 
-```bash
-python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
-pytest
-```
-
-## Feuille de route
-
-- [x] 1. Exploration des données
-- [ ] 2. Baselines et backtesting
-- [ ] 3. LightGBM et feature engineering
-- [ ] 4. Passage de la prévision au stock
-- [ ] 5. Explicabilité (SHAP)
-- [ ] 6. Pipeline Prefect + MLflow, API FastAPI, Docker
-- [ ] 7. Dashboard Streamlit et suivi du drift
-- [ ] 8. Résultats et conclusions
+- Le stock simulé ignore les délais de livraison et les tailles de lots ; un vrai système ajouterait le lead time
+  et les contraintes fournisseurs.
+- Un seul modèle global ; des modèles par magasin ou par département, ou un ensemble, gagneraient encore en précision.
+- Les prévisions sont des points ; des quantiles (compétition M5 Uncertainty) donneraient directement les stocks.
+- Le drift est mesuré une fois ; en production, le flow tournerait chaque semaine avec ré-entraînement si alerte.
 
 ## Auteur
 
-Ghiles Aliche — M2 Data Science, Polytech Nantes
+**Ghiles Aliche** — M2 Data Science, Polytech Nantes · [GitHub](https://github.com/Ghiles015)

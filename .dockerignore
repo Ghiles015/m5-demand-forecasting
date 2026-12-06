@@ -1,0 +1,11 @@
+data/
+artifacts/
+mlruns/
+mlartifacts/
+notebooks/
+reports/
+tests/
+.venv/
+.git/
+**/__pycache__/
+*.zip

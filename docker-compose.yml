@@ -1,0 +1,26 @@
+# Lance l'API (http://localhost:8000/docs) et le dashboard (http://localhost:8501)
+#   docker compose up --build
+# Le dossier ./artifacts doit contenir les sorties du notebook 03 ou du flow d'entraînement.
+services:
+  api:
+    build: .
+    image: m5-forecasting
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  dashboard:
+    image: m5-forecasting
+    depends_on:
+      - api
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./artifacts:/app/artifacts:ro

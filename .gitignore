@@ -12,9 +12,12 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# MLflow / Prefect (étapes suivantes)
+# Artefacts d'entraînement (modèle, prévisions) et suivi MLflow
+artifacts/
 mlruns/
 mlartifacts/
+mlflow.db
+data/fake/
 
 # Divers
 .env
