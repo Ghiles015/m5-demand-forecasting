@@ -55,7 +55,8 @@ def simulate(actual: np.ndarray, forecast: np.ndarray, k: np.ndarray, service_le
     Renvoie les indicateurs agrégés sur toutes les séries x semaines.
     """
     a, f = weekly(actual), weekly(forecast)
-    target = np.ceil(f + safety_stock(f, k[:, None], service_level))
+    # Un stock ne peut pas être négatif (z < 0 quand le niveau de service visé est < 50 %)
+    target = np.maximum(np.ceil(f + safety_stock(f, k[:, None], service_level)), 0)
     sold = np.minimum(a, target)
     lost = a - sold
     leftover = target - sold
@@ -78,7 +79,7 @@ def simulate(actual: np.ndarray, forecast: np.ndarray, k: np.ndarray, service_le
 def frontier(actual: np.ndarray, forecasts: dict[str, np.ndarray], ks: dict[str, np.ndarray],
              price: np.ndarray | None = None, levels=None) -> pd.DataFrame:
     """Taux de service obtenu vs stock nécessaire, pour plusieurs niveaux de service visés."""
-    levels = levels if levels is not None else [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.975, 0.99]
+    levels = levels if levels is not None else [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.925, 0.95, 0.975, 0.99]
     rows = [{"model": name, **simulate(actual, fc, ks[name], sl, price)}
             for name, fc in forecasts.items() for sl in levels]
     return pd.DataFrame(rows)

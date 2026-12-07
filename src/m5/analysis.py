@@ -27,7 +27,7 @@ def inventory_analysis(run_result: RunResult, sales: pd.DataFrame, reference_bas
     front = inventory.frontier(ta, fcs, ks, price)
 
     summary = {"reference_baseline": reference_baseline}
-    for fr in (0.95, 0.98):
+    for fr in (0.95, 0.97):
         need = inventory.stock_needed_at(front, fr)
         lgb, base = need.get("lightgbm"), need.get(reference_baseline)
         if lgb and base and not np.isnan(lgb) and not np.isnan(base):

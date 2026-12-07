@@ -34,11 +34,11 @@ def build_section(m: dict, figures: set[str]) -> str:
         f"- WAPE au niveau produit × magasin : {pct(lgb.get('test_wape'))} (baseline : {pct(ref.get('test_wape'))}).",
     ]
     if "stock_value_reduction_at_fill_95" in inv:
-        at98 = inv.get("stock_value_reduction_at_fill_98")
+        at97 = inv.get("stock_value_reduction_at_fill_97")
         lines.append(
             f"- **Stocks** : pour servir 95 % de la demande, il faut **{pct(inv['stock_value_reduction_at_fill_95'])} "
             f"de stock en moins** qu'avec la baseline `{ref_inv}`"
-            + (f" ({pct(at98)} à 98 %)." if at98 is not None else "."))
+            + (f" ({pct(at97)} à 97 %)." if at97 is not None else "."))
     k1, k2 = "lightgbm_stockout_rate_at_95", f"{ref_inv}_stockout_rate_at_95"
     if k1 in inv and k2 in inv:
         lines.append(f"- Avec un objectif de service de 95 %, ruptures sur {pct(inv[k1])} des semaines-produits "
