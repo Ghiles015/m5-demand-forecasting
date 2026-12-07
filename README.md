@@ -37,7 +37,7 @@ pour servir la demande sans immobiliser trop de marchandise ?
 | croston_sba | 1.121 | 1.095 | 74.5% | -5.3% |
 | naive | 1.486 | 1.464 | 95.2% | +13.2% |
 
-Entraînement : 130 itérations, 4.2 min par modèle (moteur : lightgbm).
+Entraînement : 130 itérations, 4.5 min par modèle (moteur : lightgbm).
 
 **Prévision des ventes totales**
 
