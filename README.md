@@ -3,6 +3,7 @@
 ![tests](https://github.com/Ghiles015/m5-demand-forecasting/actions/workflows/tests.yml/badge.svg)
 ![python](https://img.shields.io/badge/python-3.11-blue)
 ![LightGBM](https://img.shields.io/badge/model-LightGBM-green)
+[![Kaggle](https://img.shields.io/badge/Kaggle-notebook%20exécuté-20BEFF?logo=kaggle)](https://www.kaggle.com/code/gesta06/m5-lightgbm-stocks-shap-et-drift)
 
 Prévision de la demande journalière de **30 490 produits Walmart** (dataset M5) à 28 jours, et
 traduction des prévisions en **niveaux de stock**, avec un pipeline industrialisé de bout en bout :
