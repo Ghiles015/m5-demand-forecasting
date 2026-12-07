@@ -20,7 +20,7 @@ pour servir la demande sans immobiliser trop de marchandise ?
 
 - **WRMSSE sur le test : 0.582** pour LightGBM contre 0.752 pour la meilleure baseline (`seasonal_ma_4w`), soit **22.7% d'erreur en moins**.
 - WAPE au niveau produit × magasin : 73.7% (baseline : 76.5%).
-- **Stocks** : pour servir 95 % de la demande, il faut **10.5% de stock en moins** qu'avec la baseline `ma28_x_weekday`.
+- **Stocks** : pour servir 95 % de la demande, il faut **10.1% de stock en moins** qu'avec la baseline `ma28_x_weekday`.
 - Avec un objectif de service de 95 %, ruptures sur 3.0% des semaines-produits contre 4.1% avec `ma28_x_weekday`.
 - **SHAP** : historique de ventes 70.0%, identifiants 15.1%, calendrier 8.3% de l'effet total.
 - **Drift** : aucune variable en alerte (PSI).
